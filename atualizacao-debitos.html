@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atualização de Débitos</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#eef1f5; --surface:#fff; --surface-2:#f6f7f9; --zebra:#f1f3f6; --border:#d5dbe4; --border-2:#c2cad6;
+  --text:#111827; --text-2:#4b5563; --muted:#8a94a3;
+  --brand:#0D2A25; --brand-2:#1F4D43; --brand-bg:#EDF2EF; --ouro:#806E50; --ouro-bg:#F4F0E8; --marcada:#E3ECE6;
+  --falta:#fde4e4; --falta-borda:#e59a9a; --foco:#fff7c2; --foco-borda:#d9b200;
+  --ok:#047857; --ok-bg:#ecfdf5; --warn:#b45309; --warn-bg:#fffbeb; --err:#b91c1c; --err-bg:#fef2f2;
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header.topo{position:sticky;top:0;z-index:20;background:var(--brand);border-bottom:2px solid var(--ouro);box-shadow:var(--shadow)}
+.topo-in{max-width:1400px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.marca{display:flex;align-items:center;gap:14px;margin-right:auto}
+.marca img{height:34px;width:auto;display:block}
+.marca .tit{display:flex;flex-direction:column;padding-left:14px;border-left:1px solid #34504B}
+.marca b{font-size:15.5px;font-weight:600;color:#E2F0EB;letter-spacing:.2px}
+.marca .tit span{font-size:12px;color:#BCC4B6}
+.topo .btn{background:transparent;border-color:#46635C;color:#E2F0EB}
+.topo .btn:hover{background:#163A33;border-color:var(--ouro)}
+.btn{border:1px solid var(--border-2);background:var(--surface);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.pri{background:var(--brand-2);border-color:var(--brand-2);color:#fff}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn.min{padding:3px 8px;font-size:12.5px}
+.btn.x{border:none;background:transparent;color:var(--muted);padding:4px 6px}
+.btn.x:hover{color:var(--err);background:var(--err-bg)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+main{max-width:1400px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:1050px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);margin-bottom:16px}
+.card>h2{margin:0;padding:12px 16px;font-size:15px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card>h2 .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ouro-bg);color:var(--ouro);border:1px solid #D8CDB8;font-size:12px}
+.card>h2 .acoes{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.corpo{padding:14px 16px}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 16px}
+.campo{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--text-2)}
+.campo input,.campo select,.campo textarea{font-size:14px;color:var(--text)}
+.rot{font-size:12.5px;color:var(--text-2)}
+input[type=text],input[type=date],input[type=month],input[type=password],select,textarea{background:var(--surface);border:1px solid var(--border-2);border-radius:7px;padding:6px 8px;min-width:0;width:100%}
+/* obrigatório em branco: vermelho-claro; campo em preenchimento: amarelo-claro */
+.falta{background:var(--falta) !important;border-color:var(--falta-borda) !important}
+input:focus,select:focus,textarea:focus{background:var(--foco) !important;border-color:var(--foco-borda) !important;outline:2px solid var(--foco-borda);outline-offset:-1px}
+.grupo{border-radius:8px;padding:6px 8px;margin:-6px -8px;border:1px solid transparent}
+.grupo.falta{border-color:var(--falta-borda)}
+.opcoes{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;font-size:13.5px;color:var(--text)}
+.opcoes label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.linha{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bloco{border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px;background:var(--surface-2)}
+.bloco h3{margin:0 0 10px;font-size:13.5px;display:flex;align-items:center;gap:8px}
+.bloco.off .detalhe{display:none}
+.nota{font-size:12.5px;color:var(--text-2);margin:6px 0 0}
+.nota.alerta{color:var(--warn)}
+.confirma{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--warn-bg);border:1px solid var(--warn);border-radius:8px;padding:8px 10px;margin-top:10px;font-size:13.5px}
+.confirma b{margin-right:auto}
+.tabela-wrap{overflow:auto;border:1px solid var(--border);border-radius:10px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:5px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+th{background:#e8ecf2;font-size:12px;color:var(--text-2);font-weight:600;position:sticky;top:0;z-index:1;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* linhas alternadas: branco e cinza-claro */
+tbody tr:nth-child(odd) td{background:#fff}
+tbody tr:nth-child(even) td{background:var(--zebra)}
+table.ed td{padding:3px 4px}
+table.ed input,table.ed select{border-color:transparent;background:transparent;padding:5px 6px}
+table.ed input:hover,table.ed select:hover{border-color:var(--border-2)}
+table.ed td.idx{color:var(--muted);font-size:12px;text-align:center;width:34px}
+tfoot td{font-weight:600;background:#e8ecf2}
+.vazio{padding:22px;text-align:center;color:var(--muted)}
+aside{position:sticky;top:74px}
+@media (max-width:1050px){aside{position:static}}
+.painel .corpo{display:flex;flex-direction:column;gap:10px}
+.kpi{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.kpi span{color:var(--text-2);font-size:13px}
+.kpi b{font-variant-numeric:tabular-nums}
+.kpi.saldo{border-top:1px solid var(--border);padding-top:10px}
+.kpi.saldo b{font-size:20px;color:var(--brand)}
+.pend{background:var(--warn-bg);border:1px solid var(--warn);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--text)}
+.pend b{color:var(--warn)}
+.pend ul{margin:4px 0 0;padding-left:18px}
+.erro{background:var(--err-bg);border:1px solid var(--err);border-radius:8px;padding:8px 10px;font-size:12.5px}
+.okbox{background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--ok)}
+.memoria td,.memoria th{font-size:12.5px}
+.memoria tr.sub td{font-weight:600;background:#e8ecf2}
+.memoria tr.tot td{font-weight:700;background:var(--brand-bg)}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:99px;background:var(--brand-bg);color:var(--brand)}
+.tag.warn{background:var(--warn-bg);color:var(--warn)}
+dialog{border:1px solid var(--border);border-radius:14px;padding:0;background:var(--surface);color:var(--text);width:min(1000px,calc(100vw - 32px));max-height:calc(100vh - 40px)}
+dialog.peq{width:min(480px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(15,23,42,.45)}
+dialog .dh{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+dialog .dh h3{margin:0;font-size:15px;margin-right:auto}
+dialog .db{padding:14px 16px;overflow:auto;max-height:calc(100vh - 170px)}
+dialog .df{padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+dialog .df .esq{margin-right:auto;font-size:12.5px;color:var(--text-2)}
+.abas{display:flex;gap:6px;margin-bottom:12px}
+.abas button{border:1px solid var(--border-2);background:var(--surface);border-radius:99px;padding:5px 12px;cursor:pointer}
+.abas button.on{background:var(--brand-2);border-color:var(--brand-2);color:#fff}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:9px 16px;border-radius:9px;z-index:99;font-size:13.5px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px)}
+.toast.on{opacity:1}
+.sr{position:absolute;left:-9999px}
+.doc-aviso{color:var(--warn);font-size:12px}
+/* ajuda ⓘ */
+.ajuda{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:5px;border-radius:50%;border:1px solid var(--ouro);color:var(--ouro);background:#fff;font:600 11px/1 Georgia,"Times New Roman",serif;font-style:italic;cursor:pointer;vertical-align:1px;flex:none;user-select:none}
+.ajuda:hover,.ajuda:focus-visible{background:var(--ouro);color:#fff;outline:none}
+th .ajuda{width:15px;height:15px;font-size:10px}
+#popAjuda{position:fixed;z-index:120;max-width:340px;background:#fff;color:var(--text);border:1px solid var(--ouro);border-radius:10px;box-shadow:0 8px 28px rgba(15,23,42,.18);padding:10px 12px;font-size:13px;line-height:1.5;font-weight:400;white-space:normal;text-transform:none}
+#popAjuda b{display:block;color:var(--brand);margin-bottom:3px;font-size:12.5px}
+#popAjuda .efeito{margin-top:6px;padding-top:6px;border-top:1px solid var(--border);color:var(--text-2)}
+/* seleção para edição em bloco */
+th.sel,td.sel{width:30px;text-align:center}
+tbody tr.marcada td{background:var(--marcada) !important}
+.opcoes label.indisp{color:var(--muted);cursor:not-allowed}
+@media (max-width:640px){.topo-in{padding:8px 16px} main{padding:12px 16px} .corpo{padding:12px}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="topo-in">
+    <div class="marca"><img id="logoTopo" alt="ILM Advogados" hidden><div class="tit"><b>Atualização de Débitos</b><span><span id="baseInfo">base de índices</span></span></div></div>
+    <button class="btn" id="btNovo" title="Começar um cálculo em branco">Novo cálculo</button>
+    <button class="btn" id="btAbrir" title="Retomar um cálculo salvo em Excel ou PDF (deste programa ou da planilha-modelo)">Abrir cálculo (Excel ou PDF)</button>
+    <button class="btn" id="btIndices">Base de índices</button>
+    <input type="file" id="fArquivoAbrir" accept=".xlsx,.pdf,application/pdf" class="sr">
+  </div>
+</header>
+
+<main>
+<div>
+  <!-- 1. Dados -->
+  <section class="card">
+    <h2 data-ajuda="sec1"><span class="num">1</span>Dados da atualização</h2>
+    <div class="corpo">
+      <div class="grade">
+        <label class="campo" data-ajuda="processo.autor">Autor<input type="text" data-k="processo.autor" placeholder="Nome do autor"></label>
+        <label class="campo" data-ajuda="processo.doc">CPF ou CNPJ do autor (opcional)<input type="text" data-k="processo.cpfAutor" data-tipo="doc" inputmode="numeric" placeholder="000.000.000-00"><span class="doc-aviso" data-aviso="processo.cpfAutor"></span></label>
+      </div>
+      <div class="grade" style="margin-top:12px">
+        <label class="campo" data-ajuda="processo.reu">Réu<input type="text" data-k="processo.reu" placeholder="Nome do réu"></label>
+        <label class="campo" data-ajuda="processo.doc">CPF ou CNPJ do réu (opcional)<input type="text" data-k="processo.cpfReu" data-tipo="doc" inputmode="numeric" placeholder="00.000.000/0000-00"><span class="doc-aviso" data-aviso="processo.cpfReu"></span></label>
+      </div>
+      <div class="grade" style="margin-top:12px">
+        <label class="campo" data-ajuda="processo.numero">Nº do processo ou protocolo<input type="text" data-k="processo.numero" placeholder="0000000-00.0000.0.00.0000"></label>
+        <div class="campo"><span class="rot" data-ajuda="processo.cliente">Nosso cliente é</span>
+          <div class="opcoes grupo" data-grupo="processo.cliente" style="margin-top:6px">
+            <label><input type="radio" name="cliente" data-k="processo.cliente" value="autor"> o autor</label>
+            <label><input type="radio" name="cliente" data-k="processo.cliente" value="reu"> o réu</label>
+          </div>
+        </div>
+      </div>
+      <div class="grade" style="margin-top:12px">
+        <div class="campo"><span class="rot" data-ajuda="processo.tipoData">Data final</span>
+          <div class="opcoes grupo" data-grupo="processo.tipoData" style="margin-top:6px">
+            <label data-ajuda="processo.tipoData.atualizacao"><input type="radio" name="tipoData" data-k="processo.tipoData" value="atualizacao"> Débito em aberto (atualizar até hoje)</label>
+            <label data-ajuda="processo.tipoData.pagamento"><input type="radio" name="tipoData" data-k="processo.tipoData" value="pagamento"> Data do pagamento</label>
+          </div>
+        </div>
+        <label class="campo"><span class="rot" data-ajuda="processo.dataFinal"><span id="lblDataFinal">Atualizar até</span></span><input type="date" data-k="processo.dataFinal" id="inDataFinal"></label>
+      </div>
+      <div class="confirma" id="boxConfirma" hidden><b id="txtConfirma"></b><button class="btn min" id="btAlterarData">Alterar a data</button><button class="btn min ok" id="btConfirmarData">Confirmar</button></div>
+    </div>
+  </section>
+
+  <!-- 2. Débitos -->
+  <section class="card">
+    <h2 data-ajuda="sec2"><span class="num">2</span>Débitos
+      <span class="acoes">
+        <button class="btn min" id="btAddDeb">+ Linha</button>
+        <button class="btn min" id="btParcelas">Gerar parcelas mensais</button>
+        <button class="btn min" id="btImportar">Ler demonstrativo (PDF ou texto)</button>
+        <button class="btn min" id="btBlocoDeb" disabled title="Marque um ou mais débitos na primeira coluna">Editar em bloco</button>
+        <button class="btn min" id="btLimparDeb">Limpar</button>
+      </span>
+    </h2>
+    <div class="corpo">
+      <datalist id="refs"><option value="Mensalidade"><option value="Dano material"><option value="Dano moral"><option value="Custas processuais"></datalist>
+      <datalist id="refsCred"><option value="Depósito judicial"><option value="Penhora on-line"><option value="Pagamento parcial"></datalist>
+      <div class="tabela-wrap">
+        <table class="ed" id="tDeb">
+          <thead><tr><th class="sel"><input type="checkbox" id="selTodosDeb" title="Marcar ou desmarcar todos"></th><th>#</th><th style="min-width:200px" data-ajuda="deb.ref">Referência</th><th class="n" style="width:160px" data-ajuda="deb.valor">Valor originário</th><th style="width:160px" data-ajuda="deb.venc">Vencimento</th><th class="n" style="width:130px" data-ajuda="deb.meses">Meses (ajuste)</th><th style="width:36px"></th></tr></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+      <p class="nota">Referência começando com “Custas” recebe só correção, sem juros e sem multa (regra do escritório). “Meses (ajuste)” fica em branco para o programa contar os meses de juros. Para alterar vários débitos de uma vez, marque-os na primeira coluna (Shift + clique marca um intervalo) e use “Editar em bloco”.</p>
+    </div>
+  </section>
+
+  <!-- 3. Critérios -->
+  <section class="card">
+    <h2 data-ajuda="sec3"><span class="num">3</span>Critérios de atualização</h2>
+    <div class="corpo">
+      <div class="bloco">
+        <h3 data-ajuda="modo">Critério</h3>
+        <div class="opcoes grupo" data-grupo="modo">
+          <label data-ajuda="modo.selic"><input type="radio" name="modo" data-k="modo" value="selic"> Selic</label>
+          <label data-ajuda="modo.correcao"><input type="radio" name="modo" data-k="modo" value="correcao"> Correção monetária e juros</label>
+        </div>
+      </div>
+
+      <div class="bloco" id="pnSelic" hidden>
+        <h3 data-ajuda="pnSelic">Selic desde o vencimento</h3>
+        <p class="nota" style="margin-top:0">Cada parcela é atualizada só pela taxa Selic desde o próprio vencimento até a data final, inclusive para vencimentos anteriores a setembro de 2024 (art. 406 do Código Civil). A Selic já engloba correção e juros: não se soma outro índice nem outros juros.</p>
+        <div class="grade" style="margin-top:10px">
+          <label class="campo" data-ajuda="selic.custas">Custas processuais<select data-k="selic.custas"><option value="">Selecione…</option><option value="selic">Selic, como os débitos</option><option value="indice">Só correção monetária, sem Selic</option></select></label>
+          <label class="campo" data-so="custasIndice" data-ajuda="custas.indice">Índice das custas<select data-k="correcao.indice" class="selIndice"></select></label>
+        </div>
+      </div>
+
+      <div class="bloco" id="pnCorr" hidden>
+        <h3 data-ajuda="pnCorr">Correção monetária e juros</h3>
+        <div class="grade">
+          <label class="campo" data-ajuda="correcao.indice">Índice de correção<select data-k="correcao.indice" class="selIndice"></select></label>
+          <label class="campo" data-ajuda="correcao.convencao">Forma de aplicar o índice<select data-k="correcao.convencao"><option value="">Selecione…</option><option value="escritorio">Planilha do escritório: índice do mês do vencimento → índice do mês final</option><option value="bcb">Calculadora do Cidadão (BCB): inclui a variação do mês do vencimento</option></select></label>
+          <div class="campo"><span class="rot" data-ajuda="correcao.inicio">A correção começa</span>
+            <div class="opcoes grupo" data-grupo="correcao.inicio" style="margin-top:6px">
+              <label data-ajuda="correcao.inicio.vencimento"><input type="radio" name="corrIni" data-k="correcao.inicio" value="vencimento"> no vencimento de cada parcela</label>
+              <label data-ajuda="correcao.inicio.data"><input type="radio" name="corrIni" data-k="correcao.inicio" value="data"> em outra data</label>
+            </div>
+            <input type="date" data-k="correcao.dataInicio" id="corrDataIni" style="margin-top:10px">
+          </div>
+        </div>
+        <div class="grade" style="margin-top:12px">
+          <label class="campo" data-ajuda="juros.taxa">Taxa de juros (% ao mês, simples; 0 se não houver)<input type="text" inputmode="decimal" data-k="juros.taxa" data-tipo="num" placeholder="Ex.: 1"></label>
+          <div class="campo" id="boxJurIni"><span class="rot" data-ajuda="juros.inicio">Os juros começam</span>
+            <div class="opcoes grupo" data-grupo="juros.inicio" style="margin-top:6px">
+              <label data-ajuda="juros.inicio.vencimento"><input type="radio" name="jurIni" data-k="juros.inicio" value="vencimento"> no vencimento</label>
+              <label data-ajuda="juros.inicio.data"><input type="radio" name="jurIni" data-k="juros.inicio" value="data"> em outra data (ex.: citação)</label>
+            </div>
+            <input type="date" data-k="juros.dataInicio" id="jurDataIni" style="margin-top:10px">
+          </div>
+          <label class="campo" id="boxJurCont" data-ajuda="juros.contagem">Contagem dos juros<select data-k="juros.contagem"><option value="">Selecione…</option><option value="meses">Meses completos</option><option value="proRata">Pro rata die (meses + dias/30)</option></select></label>
+        </div>
+        <div class="bloco" style="margin:14px 0 0;background:#fff">
+          <h3 data-ajuda="selic.ativo">Aplicar Selic a partir de setembro de 2024</h3>
+          <div class="opcoes grupo" data-grupo="selic.ativo">
+            <label data-ajuda="selic.ativo.sim"><input type="radio" name="selicAtivo" data-k="selic.ativo" value="true"> Sim: índice e juros até 31/08/2024 e, depois, só a Selic</label>
+            <label data-ajuda="selic.ativo.nao"><input type="radio" name="selicAtivo" data-k="selic.ativo" value="false"> Não: índice e juros até o fim</label>
+          </div>
+          <div id="boxMarco" style="margin-top:12px">
+            <p class="nota" style="margin-top:0" id="notaMarco"></p>
+            <div class="grade" style="margin-top:10px">
+              <label class="campo" data-ajuda="selic.inicio">Selic a partir de<input type="date" data-k="selic.inicio"></label>
+              <label class="campo" data-ajuda="selic.custasMarco">Custas processuais a partir dessa data<select data-k="selic.custas"><option value="">Selecione…</option><option value="selic">Selic, como os débitos</option><option value="indice">Continuar só com o índice, sem Selic</option></select></label>
+            </div>
+          </div>
+          <div id="boxCorrFim" style="margin-top:12px">
+            <div class="campo"><span class="rot" data-ajuda="correcao.fim">Sem a Selic, o índice é aplicado até</span>
+              <div class="opcoes grupo" data-grupo="correcao.fim" style="margin-top:6px">
+                <label data-ajuda="correcao.fim.final"><input type="radio" name="corrFim" data-k="correcao.fim" value="final"> a data final</label>
+                <label data-ajuda="correcao.fim.competencia"><input type="radio" name="corrFim" data-k="correcao.fim" value="competencia"> a competência</label>
+              </div>
+              <input type="month" data-k="correcao.compFim" id="corrCompFim" style="margin-top:10px;max-width:220px">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bloco" id="blMulta">
+        <h3><label class="opcoes" data-ajuda="multa.ativo"><input type="checkbox" data-k="multa.ativo"> Multa moratória ou compensatória</label></h3>
+        <div class="detalhe">
+          <div class="grade">
+            <label class="campo" data-ajuda="multa.natureza">Natureza<select data-k="multa.natureza"><option value="">Selecione…</option><option value="moratória">Moratória</option><option value="compensatória">Compensatória</option></select></label>
+            <label class="campo" data-ajuda="multa.perc">Percentual (%)<input type="text" inputmode="decimal" data-k="multa.perc" data-tipo="num" placeholder="Ex.: 10"></label>
+          </div>
+          <div class="campo" style="margin-top:12px"><span class="rot" data-ajuda="multa.base">Base de cálculo da multa</span>
+            <div class="opcoes grupo" data-grupo="multa.base" style="margin-top:6px;flex-direction:column;align-items:flex-start">
+              <label data-ajuda="multa.base.corrigido"><input type="radio" name="multaBase" data-k="multa.base" value="corrigido"> (a) Somente o valor corrigido</label>
+              <label data-ajuda="multa.base.antesSelic"><input type="radio" name="multaBase" data-k="multa.base" value="antesSelic"> (b) Valor corrigido acrescido dos juros anteriores à aplicação da Selic (padrão da planilha)</label>
+              <label data-ajuda="multa.base.atualizado"><input type="radio" name="multaBase" data-k="multa.base" value="atualizado"> (c) Valor atualizado pela Selic</label>
+            </div>
+            <p class="nota" id="notaMultaBase"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bloco" id="blHon">
+        <h3><label class="opcoes" data-ajuda="honorarios.ativo"><input type="checkbox" data-k="honorarios.ativo"> Honorários de sucumbência</label></h3>
+        <div class="detalhe">
+          <div class="campo"><span class="rot" data-ajuda="honorarios.base">Base de cálculo dos honorários</span>
+            <div class="opcoes grupo" data-grupo="honorarios.base" style="margin-top:6px">
+              <label data-ajuda="honorarios.base.condenacao"><input type="radio" name="honBase" data-k="honorarios.base" value="condenacao"> Valor da condenação</label>
+              <label data-ajuda="honorarios.base.causa"><input type="radio" name="honBase" data-k="honorarios.base" value="causa"> Valor atualizado da causa</label>
+            </div>
+          </div>
+          <div class="grade" style="margin-top:12px">
+            <label class="campo" data-ajuda="honorarios.perc">Percentual (%)<input type="text" inputmode="decimal" data-k="honorarios.perc" data-tipo="num" placeholder="Ex.: 10"></label>
+            <label class="opcoes" id="boxHonCustas" style="align-self:end;padding-bottom:6px" data-ajuda="honorarios.incluirCustas"><input type="checkbox" data-k="honorarios.incluirCustas"> incluir as custas na base</label>
+          </div>
+          <div id="boxHonCausa" style="margin-top:12px">
+            <div class="grade">
+              <label class="campo" data-ajuda="causa.valor">Valor da causa na data do ajuizamento<input type="text" inputmode="decimal" data-k="honorarios.causa.valor" data-tipo="moeda" placeholder="0,00"></label>
+              <label class="campo" data-ajuda="causa.ajuizamento">Data do ajuizamento<input type="date" data-k="honorarios.causa.ajuizamento"></label>
+              <label class="campo" data-ajuda="causa.decisao">Data da sentença, do acordo ou da decisão que fixou os honorários<input type="date" data-k="honorarios.causa.decisao"></label>
+              <label class="campo" data-ajuda="causa.vencimento">Vencimento dos honorários<input type="date" data-k="honorarios.causa.vencimento"></label>
+              <label class="campo" data-ajuda="causa.transito">Trânsito em julgado<input type="date" data-k="honorarios.causa.transito"></label>
+              <label class="campo" data-so="honIndice" data-ajuda="causa.indice">Índice de correção<select data-k="correcao.indice" class="selIndice"></select></label>
+            </div>
+            <p class="nota" id="notaHonCausa"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h3 data-ajuda="art523">Art. 523, § 1º, do CPC</h3>
+        <div class="opcoes">
+          <label data-ajuda="art523.multa"><input type="checkbox" data-k="art523.multa"> Multa de 10%</label>
+          <label data-ajuda="art523.honorarios"><input type="checkbox" data-k="art523.honorarios"> Honorários de 10%</label>
+        </div>
+        <p class="nota">Incidem sobre o débito (condenação, custas e honorários de sucumbência), como na planilha-modelo.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Créditos -->
+  <section class="card">
+    <h2 data-ajuda="sec4"><span class="num">4</span>Depósitos judiciais e valores penhorados
+      <span class="acoes"><button class="btn min" id="btAddCred">+ Crédito</button><button class="btn min" id="btBlocoCred" disabled title="Marque um ou mais lançamentos na primeira coluna">Editar em bloco</button></span>
+    </h2>
+    <div class="corpo">
+      <div class="tabela-wrap">
+        <table class="ed" id="tCred">
+          <thead><tr><th class="sel"><input type="checkbox" id="selTodosCred" title="Marcar ou desmarcar todos"></th><th>#</th><th style="min-width:170px" data-ajuda="cred.descricao">Descrição</th><th class="n" style="width:140px" data-ajuda="cred.valor">Valor</th><th style="width:165px" data-ajuda="cred.data">Data (início da correção)</th><th style="min-width:180px" data-ajuda="cred.criterio">Correção</th><th data-ajuda="cred.juros">Juros</th><th class="n" style="width:90px" data-ajuda="cred.taxa">Taxa %</th><th style="width:220px" data-ajuda="cred.jurosInicio">Juros desde</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="nota">Ao marcar “Juros”, a data da correção é copiada para “Juros desde”. Altere se for o caso e clique em “Confirmar”. Com a Selic, não há juros à parte, porque ela já os engloba. Para alterar vários lançamentos de uma vez, marque-os na primeira coluna e use “Editar em bloco”.</p>
+    </div>
+  </section>
+
+  <!-- 5. Resultado -->
+  <section class="card">
+    <h2 data-ajuda="sec5"><span class="num">5</span>Memória de cálculo <span class="acoes"><span class="tag" id="tagLinhas"></span></span></h2>
+    <div class="corpo" id="memoria"></div>
+  </section>
+</div>
+
+<aside>
+  <section class="card painel">
+    <h2 data-ajuda="painel">Resultado</h2>
+    <div class="corpo" id="painel"></div>
+  </section>
+</aside>
+</main>
+
+<!-- Confirmação da data -->
+<dialog id="dlgData" class="peq">
+  <div class="dh"><h3>Data final da atualização</h3></div>
+  <div class="db"><p id="txtDlgData" style="font-size:16px;margin:4px 0"></p></div>
+  <div class="df"><button class="btn" id="dlgAlterar">Alterar a data</button><button class="btn ok" id="dlgConfirmar">Confirmar</button></div>
+</dialog>
+
+<!-- Gerar parcelas -->
+<dialog id="dlgParcelas">
+  <div class="dh"><h3>Gerar parcelas mensais</h3><button class="btn x" data-fechar>✕</button></div>
+  <div class="db">
+    <div class="grade">
+      <label class="campo">Referência<input type="text" id="pRef" list="refs" value="Mensalidade"></label>
+      <label class="campo">Valor de cada parcela<input type="text" inputmode="decimal" id="pValor" placeholder="0,00"></label>
+      <label class="campo">Primeiro vencimento<input type="date" id="pIni"></label>
+      <label class="campo">Último vencimento<input type="date" id="pFim"></label>
+    </div>
+    <p class="nota" id="pInfo">As parcelas vencem todo mês no mesmo dia do primeiro vencimento.</p>
+  </div>
+  <div class="df"><button class="btn" data-fechar>Cancelar</button><button class="btn pri" id="pGerar">Gerar</button></div>
+</dialog>
+
+<!-- Ler demonstrativo -->
+<dialog id="dlgImport">
+  <div class="dh"><h3>Ler demonstrativo ou relatório de débito</h3><button class="btn x" data-fechar>✕</button></div>
+  <div class="db">
+    <div class="abas"><button class="on" data-aba="pdf">Arquivo PDF</button><button data-aba="texto">Colar texto</button></div>
+    <div data-painel="pdf">
+      <div class="linha"><input type="file" id="iPdf" accept="application/pdf,.pdf"></div>
+      <div class="linha" style="margin-top:10px">
+        <button class="btn" id="iLerLocal" disabled>Ler no computador</button>
+        <button class="btn pri" id="iLerClaude" disabled>Ler com o Claude (IA)</button>
+        <button class="btn min" id="iCfgClaude">Chave do Claude</button>
+      </div>
+      <p class="nota">“Ler no computador” procura, linha a linha, a data de vencimento e o valor na coluna de valor principal ou original. “Ler com o Claude” envia o PDF à API da Anthropic, que identifica o valor nominal e o vencimento de cada parcela mesmo quando o documento também traz o valor atualizado. Nos dois casos, confira os lançamentos antes de adicionar. PDF escaneado (imagem) só pode ser lido pelo Claude.</p>
+    </div>
+    <div data-painel="texto" hidden>
+      <textarea id="iTexto" rows="7" placeholder="Cole aqui as linhas do demonstrativo (do Excel, do PDF ou do e-mail). Ex.: Mensalidade  15/03/2020  1.234,56"></textarea>
+      <div style="margin-top:6px"><button class="btn min" id="iAnalisar">Analisar texto</button></div>
+    </div>
+    <div class="linha" style="margin:12px 0 8px" id="iOpcoes">
+      <label class="campo" style="flex-direction:row;align-items:center">Valor:&nbsp;<select id="iColValor"><option value="auto">coluna de valor principal/original (automático)</option><option value="0">1º valor da linha</option><option value="1">2º valor da linha</option><option value="-1">último valor da linha</option></select></label>
+      <label class="campo" style="flex-direction:row;align-items:center">Vencimento:&nbsp;<select id="iColData"><option value="0">1ª data da linha</option><option value="-1">última data da linha</option></select></label>
+      <label class="campo" style="flex-direction:row;align-items:center">Referência:&nbsp;<input type="text" id="iRefPadrao" list="refs" value="" placeholder="texto da linha" style="width:180px"></label>
+    </div>
+    <div id="iConf"></div>
+  </div>
+  <div class="df"><span class="esq" id="iResumo"></span><button class="btn" data-fechar>Cancelar</button><button class="btn pri" id="iAdicionar" disabled>Adicionar ao cálculo</button></div>
+</dialog>
+
+<!-- Editar em bloco -->
+<dialog id="dlgBloco" class="peq">
+  <div class="dh"><h3 id="bTitulo">Editar em bloco</h3><button class="btn x" data-fechar>✕</button></div>
+  <div class="db">
+    <p id="bInfo" style="margin-top:0"></p>
+    <label class="campo">Campo a alterar<select id="bCampo"></select></label>
+    <div id="bValorBox" style="margin-top:12px"></div>
+    <p class="nota" id="bNota"></p>
+  </div>
+  <div class="df"><button class="btn" id="bExcluir" style="margin-right:auto">Excluir os marcados</button><button class="btn" data-fechar>Cancelar</button><button class="btn pri" id="bAplicar">Aplicar aos marcados</button></div>
+</dialog>
+
+<div id="popAjuda" role="tooltip" hidden></div>
+
+<!-- Chave do Claude -->
+<dialog id="dlgClaude" class="peq">
+  <div class="dh"><h3>Leitura com o Claude (IA)</h3><button class="btn x" data-fechar>✕</button></div>
+  <div class="db">
+    <label class="campo">Chave da API da Anthropic<input type="password" id="cKey" placeholder="sk-ant-..." autocomplete="off"></label>
+    <p class="nota">A chave fica guardada só neste navegador, neste computador. Crie a chave em console.anthropic.com, na conta do escritório. Cada leitura envia o PDF à API da Anthropic e é cobrada por uso.</p>
+  </div>
+  <div class="df"><button class="btn" id="cRemover">Remover chave</button><button class="btn pri" id="cSalvar">Salvar</button></div>
+</dialog>
+
+<!-- Abrir cálculo -->
+<dialog id="dlgAbrir">
+  <div class="dh"><h3>Abrir cálculo</h3><button class="btn x" data-fechar>✕</button></div>
+  <div class="db" id="aCorpo"></div>
+  <div class="df"><button class="btn" data-fechar>Cancelar</button><button class="btn pri" id="aAplicar">Usar estes dados</button></div>
+</dialog>
+
+<!-- Índices -->
+<dialog id="dlgIndices">
+  <div class="dh"><h3>Base de índices</h3><button class="btn x" data-fechar>✕</button></div>
+  <div class="db" id="xCorpo"></div>
+  <div class="df"><span class="esq" id="xStatus"></span><button class="btn" id="xLimpar">Descartar atualização deste computador</button><button class="btn pri" id="xAtualizar">Buscar meses novos no Banco Central</button></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="marca.js"></script>
+<script src="indices.js"></script>
+<script src="motor.js"></script>
+<script src="relatorios.js"></script>
+<script src="ajuda.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+# Atualiza a base de índices todo dia e publica o programa no GitHub Pages.
+# Não depende de nenhum computador do escritório: roda nos servidores do GitHub.
+# Só baixa séries públicas (IBGE e Banco Central); nenhum dado de cálculo passa por aqui.
+
+name: Atualizar índices e publicar
+
+on:
+  schedule:
+    - cron: '0 11 * * *'   # todo dia, 8h de Brasília
+  push:
+    branches: [main]
+  workflow_dispatch:        # botão "Run workflow" para rodar na hora
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  indices:
+    if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar índices (IBGE e BCB)
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File .\atualizar-indices.ps1
+
+      - name: Conferir a base gerada
+        shell: powershell
+        run: |
+          $t = (Get-Item indices.js).Length
+          $s = Get-Content indices.js -Raw
+          if ($t -lt 150000 -or $s -notmatch 'INPC:' -or $s -notmatch 'selic:') { throw "Base suspeita ($t bytes). Mantida a anterior." }
+
+      - name: Gravar se houver mês ou dia novo
+        shell: bash
+        run: |
+          if git diff --quiet -I 'geradoEm' -- indices.js; then
+            echo "Nenhum índice novo."
+            git checkout -- indices.js
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add indices.js
+            git commit -m "Índices atualizados em $(date -u +%Y-%m-%d)"
+            git push
+          fi
+
+  publicar:
+    needs: indices
+    if: always()   # publica mesmo se o IBGE ou o BCB falharem hoje (fica a base anterior)
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4
