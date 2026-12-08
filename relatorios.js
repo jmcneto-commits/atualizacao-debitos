@@ -13,7 +13,6 @@
     anthropic: 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.10.0/+esm',
   };
   const MODELO_CLAUDE = 'claude-opus-5-5';
-  const ESCRITORIO = 'Ildebrando Loures de Mendonça & Advogados Associados';
   const carregadas = {};
   function carregar(url) {
     if (!carregadas[url]) {
@@ -102,7 +101,6 @@
     // ---- Página 1: resumo, valor final em destaque, critérios ----
     let y = 16;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...CINZA);
-    doc.text(ESCRITORIO.toUpperCase(), margem, y);
     const M = window.MARCA;
     if (M && M.completo) { const lw = 34, lh = lw * M.completoAlt / M.completoLarg; doc.addImage(M.completo, 'PNG', W1 - margem - lw, y + 0.5 - lh, lw, lh, 'logo', 'FAST'); }
     doc.setDrawColor(...OURO); doc.setLineWidth(0.4); doc.line(margem, y + 2.5, W1 - margem, y + 2.5);
@@ -393,7 +391,6 @@
     if (r.linhas.some((l) => l.mesesManual)) { lin++; ws.getRow(lin).getCell(1).value = 'Meses de juros informados manualmente em uma ou mais linhas.'; ws.getRow(lin).getCell(1).font = { italic: true, color: { argb: 'FF5A6473' } }; }
 
     // ---- Topo: dados ----
-    ws.getCell('A1').value = ESCRITORIO; ws.getCell('A1').font = { color: { argb: 'FF5A645F' } };
     if (window.MARCA && window.MARCA.completo) { const M = window.MARCA, lw = 170; ws.addImage(wb.addImage({ base64: M.completo, extension: 'png' }), { tl: { col: 9.15, row: 0.15 }, ext: { width: lw, height: Math.round(lw * M.completoAlt / M.completoLarg) }, editAs: 'oneCell' }); }
     ws.getCell('A2').value = 'Demonstrativo de atualização de débito'; ws.getCell('A2').font = { bold: true, size: 14, color: { argb: VERDE } };
     const dados = [['Autor', comDoc(st.processo.autor, st.processo.cpfAutor)], ['Réu', comDoc(st.processo.reu, st.processo.cpfReu)], ['Nosso cliente', nomeCliente(st)], ['Processo / protocolo', st.processo.numero],

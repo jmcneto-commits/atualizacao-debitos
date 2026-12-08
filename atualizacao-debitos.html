@@ -43,6 +43,7 @@ main{max-width:1400px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 .card>h2{margin:0;padding:12px 16px;font-size:15px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .card>h2 .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ouro-bg);color:var(--ouro);border:1px solid #D8CDB8;font-size:12px}
 .card>h2 .acoes{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.acoes-rodape{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin:10px 0 2px}
 .corpo{padding:14px 16px}
 .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 16px}
 .campo{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--text-2)}
@@ -132,6 +133,7 @@ tbody tr.marcada td{background:var(--marcada) !important}
     <button class="btn" id="btNovo" title="Começar um cálculo em branco">Novo cálculo</button>
     <button class="btn" id="btAbrir" title="Retomar um cálculo salvo em Excel ou PDF (deste programa ou da planilha-modelo)">Abrir cálculo (Excel ou PDF)</button>
     <button class="btn" id="btIndices">Base de índices</button>
+    <a class="btn" href="guia.html" target="_blank" rel="noopener" style="text-decoration:none">Como usar</a>
     <input type="file" id="fArquivoAbrir" accept=".xlsx,.pdf,application/pdf" class="sr">
   </div>
 </header>
@@ -192,6 +194,13 @@ tbody tr.marcada td{background:var(--marcada) !important}
           <tbody></tbody>
           <tfoot></tfoot>
         </table>
+      </div>
+      <div class="acoes-rodape" id="acoesDebRodape" hidden>
+        <button class="btn min" data-espelho="btAddDeb">+ Linha</button>
+        <button class="btn min" data-espelho="btParcelas">Gerar parcelas mensais</button>
+        <button class="btn min" data-espelho="btImportar">Ler demonstrativo (PDF ou texto)</button>
+        <button class="btn min" data-espelho="btBlocoDeb" disabled>Editar em bloco</button>
+        <button class="btn min" data-espelho="btLimparDeb">Limpar</button>
       </div>
       <p class="nota">Referência começando com “Custas” recebe só correção, sem juros e sem multa (regra do escritório). “Meses (ajuste)” fica em branco para o programa contar os meses de juros. Para alterar vários débitos de uma vez, marque-os na primeira coluna (Shift + clique marca um intervalo) e use “Editar em bloco”.</p>
     </div>

@@ -259,6 +259,7 @@
   // ---------- tabela de débitos ----------
   function renderDebitos() {
     const tb = $('#tDeb tbody');
+    $('#acoesDebRodape').hidden = !st.debitos.length;
     podarSelecao();
     if (!st.debitos.length) { tb.innerHTML = '<tr><td colspan="7" class="vazio">Nenhum débito. Use “+ Linha”, “Gerar parcelas mensais” ou “Ler demonstrativo”.</td></tr>'; renderTotDeb(); atualizarSelecao('deb'); return; }
     tb.innerHTML = st.debitos.map((d, i) => `
@@ -747,12 +748,22 @@
   let tToast;
   function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tToast); tToast = setTimeout(() => t.classList.remove('on'), ms); }
 
+  // Botões repetidos embaixo da tabela: repassam o clique ao botão de cima e copiam o estado dele.
+  function ligarEspelhos() {
+    for (const b of document.querySelectorAll('[data-espelho]')) {
+      const o = $('#' + b.dataset.espelho);
+      const copiar = () => { b.disabled = o.disabled; b.textContent = o.textContent; b.title = o.title; };
+      copiar(); new MutationObserver(copiar).observe(o, { attributes: true, childList: true, characterData: true, subtree: true });
+      b.addEventListener('click', () => o.click());
+    }
+  }
+
   // ---------- início ----------
   if (window.MARCA) { const lg = $('#logoTopo'); lg.src = window.MARCA.compacto; lg.hidden = false; }
   montarBase();
   montarSelects();
   st = carregarRascunho();
-  ligarForm(); ligarDebitos(); ligarCreditos(); ligarDialogos();
+  ligarForm(); ligarDebitos(); ligarCreditos(); ligarDialogos(); ligarEspelhos();
   preencherForm(); renderDebitos(); renderCreditos(); calcularAgora();
   window.__app = { get st() { return st; }, set st(v) { st = normalizar(v); preencherForm(); renderDebitos(); renderCreditos(); calcularAgora(); }, get base() { return base; }, calcular: () => Motor.calcular(st, base) };
 })();

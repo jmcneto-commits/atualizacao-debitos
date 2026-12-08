@@ -4,7 +4,7 @@ Programa do escritório para atualizar débitos judiciais e extrajudiciais, com 
 
 ## Como abrir
 
-**Equipe:** abra o endereço do programa publicado (GitHub Pages) no Chrome ou no Edge e salve nos favoritos. Não há instalação e não depende de nenhum computador do escritório ligado.
+**Equipe:** abra https://jmcneto-commits.github.io/atualizacao-debitos/ no Chrome ou no Edge e salve nos favoritos. O passo a passo da equipe está em `guia.html` (botão "Como usar" no topo do programa). Não há instalação e não depende de nenhum computador do escritório ligado.
 
 **Cópia local:** dois cliques em `atualizacao-debitos.html` também abrem o programa, sem instalação.
 
@@ -104,4 +104,5 @@ A conferência da metodologia com o Banco Central está em `METODOLOGIA.md`.
 | `.github/workflows/publicar.yml` | atualização diária dos índices e publicação no GitHub Pages |
 | `marca.js`, `marca/` | logomarca do escritório (tela, PDF e Excel) |
 | `index.html` | abre o programa a partir do endereço publicado |
+| `guia.html` | passo a passo da equipe |
 | `METODOLOGIA.md` | conferência da metodologia dos índices |
