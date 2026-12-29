@@ -82,7 +82,7 @@ Use "Abrir cálculo (Excel ou PDF)".
 | INCC-M | FGV, BCB/SGS 7456, encadeada |
 | Selic | BCB/SGS 11, taxa diária |
 
-**Atualização automática:** todo dia às 8h de Brasília o GitHub roda `atualizar-indices.ps1` nos servidores dele, grava a base nova e republica o programa (`.github/workflows/publicar.yml`). Se o IBGE ou o BCB falharem naquele dia, fica a base anterior e o GitHub avisa por e-mail. Para rodar na hora: aba Actions do repositório > "Atualizar índices e publicar" > "Run workflow".
+**Atualização automática:** uma vez por dia, sem hora certa (está agendado para as 8h de Brasília, mas o GitHub costuma atrasar várias horas), o GitHub roda `atualizar-indices.ps1` nos servidores dele, grava a base nova e republica o programa (`.github/workflows/publicar.yml`). Se o IBGE ou o BCB falharem naquele dia, fica a base anterior e o GitHub avisa por e-mail. Para rodar na hora: aba Actions do repositório > "Atualizar índices e publicar" > "Run workflow".
 
 **Cópia local:** clique com o botão direito em `atualizar-indices.ps1` e escolha "Executar com o PowerShell".
 
