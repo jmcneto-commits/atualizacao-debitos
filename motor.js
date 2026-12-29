@@ -476,6 +476,13 @@
       debitos: [],
       creditos: [],
       obs: '',
+      // Prestação de contas (prestacao.js): honorários contratuais, valor levantado e dados do relatório ao cliente
+      prestacao: {
+        contratuais: null, perc: null, sobreMulta: null, mesmoPerc: null, percs: {},
+        levantado: null, dataCredito: '', alvara: null, conta: 'conta do advogado José Mendonça', banco: '',
+        tratamento: '', cidade: 'Goiânia', dataRelatorio: '', assina: 'José Mendonça C. Neto', oab: 'OAB/GO 26.910',
+        anexoAlvara: true, anexoExtrato: true, anexoPlanilha: true, validado: '',
+      },
     };
   }
 

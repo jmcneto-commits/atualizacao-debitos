@@ -85,6 +85,25 @@
     // 5. Resultado
     sec5: { t: 'A conta parcela por parcela, com índice, juros, Selic, multa e subtotal, como sai no relatório.' },
     painel: { t: 'Totais do cálculo, o que falta preencher e os botões para gerar PDF e Excel. Os botões só se liberam quando nada estiver em vermelho-claro.' },
+
+    // Prestação de contas
+    'p.sec1': { t: 'O programa lê estes valores do cálculo da outra aba. Não há nada a digitar aqui.', e: 'A multa do art. 523 soma-se à indenização; os honorários das duas fases formam os sucumbenciais.' },
+    'p.sec2': { t: 'Condições do contrato de honorários com este cliente.' },
+    'p.contratuais': { t: 'Marque “Não” quando o escritório recebe só os honorários de sucumbência.', e: 'Os contratuais saem da parte do cliente; os sucumbenciais são do escritório nos dois casos.' },
+    'p.mesmoPerc': { t: 'Aparece quando o cálculo tem mais de uma modalidade de indenização, como dano material e dano moral.', e: 'Com “Não”, cada modalidade recebe o seu percentual. Informe 0 na que não paga honorários contratuais.' },
+    'p.perc': { t: 'Percentual previsto no contrato.', e: 'Incide sobre a indenização atualizada e, se o contrato previr, sobre a multa do art. 523. Não incide sobre as custas.' },
+    'p.sobreMulta': { t: 'Conforme o contrato.', e: 'Com “Não”, a multa fica inteira para o cliente. Com percentuais diferentes por modalidade, a multa é repartida entre elas na proporção do valor de cada uma.' },
+    'p.sec3': { t: 'O que entrou na conta e quando.' },
+    'p.levantado': { t: 'O valor creditado, como está no extrato bancário, e não o do alvará.', e: 'É este valor que se divide entre o cliente e o escritório.' },
+    'p.dataCredito': { t: 'Data do crédito no extrato. Sai no relatório.' },
+    'p.alvara': { t: 'Preencha para o relatório dizer quanto o alvará indicava.', e: 'Não altera a conta.' },
+    'p.sec4': { t: 'Cada destinação dividida pelo débito total, e a mesma proporção aplicada ao valor levantado.', e: 'As contas usam os valores sem arredondar. A diferença de centavos, quando existe, fica nos honorários, para a soma fechar com o valor levantado.' },
+    'p.sec5': { t: 'Dados que não constam do cálculo e que o relatório menciona.' },
+    'p.tratamento': { t: 'Muda a redação: “sua empresa” ou “você”. O programa sugere pelo CPF/CNPJ ou pelo nome.' },
+    'p.conta': { t: 'Completa a frase “foram creditados R$ … na …”. Ex.: conta do advogado Fulano.' },
+    'p.banco': { t: 'Completa a frase “conforme o extrato do …”. Em branco, sai “conforme o extrato bancário”.' },
+    'p.anexos': { t: 'O relatório menciona os documentos marcados. O programa não os anexa: junte-os ao enviar.' },
+    'p.painel': { t: 'Confira a divisão e marque a validação para liberar o relatório. Se algum dado mudar depois, a validação cai e precisa ser refeita.' },
   };
 
   // Título da ajuda: o texto do próprio item, sem o ícone

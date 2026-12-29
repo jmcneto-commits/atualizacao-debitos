@@ -8,6 +8,7 @@
     jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
     autotable: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',
     exceljs: 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js',
+    jszip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
     pdfjs: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
     pdfjsWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
     anthropic: 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.10.0/+esm',
@@ -36,6 +37,8 @@
   const fmtMeses = (m) => fmtNum(m, Number.isInteger(m) ? 0 : 2);
   const comDoc = (nome, doc) => (doc ? `${nome} (${doc})` : nome);
   const nomeCliente = (st) => (st.processo.cliente === 'autor' ? `${st.processo.autor} (autor)` : st.processo.cliente === 'reu' ? `${st.processo.reu} (réu)` : '');
+  // O demonstrativo costuma ir aos autos: os dados da prestação de contas (honorários contratuais) não viajam nele
+  const semPrestacao = (st) => { const { prestacao, ...resto } = st; return resto; };
   const sinal = (v) => (v < 0 ? '-' + fmtBRL(-v) : fmtBRL(v));
 
   // Colunas da memória de cálculo (tela e PDF), conforme o critério
@@ -203,7 +206,7 @@
     }
     doc.addPage = addPageOrig;
     // Dados para retomar o cálculo depois (metadados XMP do PDF, invisíveis na impressão)
-    doc.addMetadata(MARCA_PDF + paraBase64(JSON.stringify({ programa: 'atualizacao-debitos', versao: 3, salvoEm: new Date().toISOString(), estado: st })) + ':FIM', 'http://atualizacao-debitos.local/');
+    doc.addMetadata(MARCA_PDF + paraBase64(JSON.stringify({ programa: 'atualizacao-debitos', versao: 3, salvoEm: new Date().toISOString(), estado: semPrestacao(st) })) + ':FIM', 'http://atualizacao-debitos.local/');
     baixar(doc.output('blob'), nomeArquivo(st, 'pdf'));
   }
   const MARCA_PDF = 'ILMATDEB:v3:';
@@ -284,7 +287,8 @@
   function nomeCriterio(c) { return c === 'debitos' ? 'Mesmo dos débitos' : c === 'SELIC' ? 'Selic' : c === 'NENHUM' ? 'Sem correção' : (NOMES_INDICE[c] || c); }
 
   // ======================= EXCEL (uma aba: resumo, critérios, memória) =======================
-  async function gerarExcel(st, r, base) {
+  // prest (opcional): resultado da prestação de contas; acrescenta a segunda folha e guarda os dados dela no arquivo
+  async function gerarExcel(st, r, base, prest) {
     await carregar(LIBS.exceljs);
     const wb = new ExcelJS.Workbook();
     wb.creator = 'Atualização de Débitos · ILM Advogados'; wb.created = new Date();
@@ -316,8 +320,9 @@
     ws.getRow(R_MEM + 2).height = 30;
     const fmtLinha = (row) => { row.getCell(2).numFmt = MOEDA; row.getCell(3).numFmt = DATA; row.getCell(4).numFmt = IDX; [5, 7, 8, 9, 10].forEach((k) => { row.getCell(k).numFmt = MOEDA; }); row.getCell(11).numFmt = IDX; row.getCell(12).numFmt = FATOR; };
     let zebra = 0;
+    const linhaDe = {};
     const escreverLinha = (l) => {
-      const R = lin++, row = ws.getRow(R);
+      const R = lin++, row = ws.getRow(R); linhaDe[l.id] = R;
       row.getCell(1).value = l.ref; row.getCell(2).value = l.valor; row.getCell(3).value = dt(l.venc);
       if (l.idxIni) { row.getCell(4).value = l.idxIni; row.getCell(11).value = l.idxFim; row.getCell(5).value = { formula: `B${R}/D${R}*K${R}`, result: l.corrigido }; }
       else row.getCell(5).value = { formula: `B${R}`, result: l.corrigido };
@@ -444,14 +449,16 @@
       if (i % 2) pintar(ws.getRow(R), ZEBRA);
     });
 
+    if (prest) { const J = (x) => (x ? `J${x}` : null); window.Prestacao.folhaExcel(wb, st, r, prest, { deb: linhaDe, principal: J(rSubDeb), custas: J(rCustas), honorarios: J(rHon), multa523: J(r523m), hon523: J(r523h), total: J(rTot) }); }
+
     // ---- Dados para retomar o cálculo depois (folha oculta, não aparece para o usuário) ----
     const wsD = wb.addWorksheet('_dados', { state: 'veryHidden' });
-    const json = JSON.stringify({ programa: 'atualizacao-debitos', versao: 3, salvoEm: new Date().toISOString(), estado: st });
+    const json = JSON.stringify({ programa: 'atualizacao-debitos', versao: 3, salvoEm: new Date().toISOString(), estado: prest ? st : semPrestacao(st) });
     wsD.getCell('A1').value = 'atualizacao-debitos';
     for (let i = 0, R = 2; i < json.length; i += 30000, R++) wsD.getCell(`A${R}`).value = json.slice(i, i + 30000);
 
     const buf = await wb.xlsx.writeBuffer();
-    baixar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nomeArquivo(st, 'xlsx'));
+    baixar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), prest ? window.Prestacao.nomeArquivo(st, 'planilha', 'xlsx') : nomeArquivo(st, 'xlsx'));
   }
 
   // ======================= LER EXCEL =======================
@@ -776,5 +783,5 @@ Regras:
     return extra;
   }
 
-  window.Relatorios = { gerarPdf, gerarExcel, lerExcel, lerCalculo, lerPdfCalculo,lerTextoPdf, extrairLancamentos, lerComClaude, buscarIndicesBCB, colunasMemoria, cabecalhoMemoria, _lerPlanilhaModelo: lerPlanilhaModelo };
+  window.Relatorios = { util: { carregar, baixar, LIBS }, gerarPdf, gerarExcel, lerExcel, lerCalculo, lerPdfCalculo,lerTextoPdf, extrairLancamentos, lerComClaude, buscarIndicesBCB, colunasMemoria, cabecalhoMemoria, _lerPlanilhaModelo: lerPlanilhaModelo };
 })();

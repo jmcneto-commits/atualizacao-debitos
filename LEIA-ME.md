@@ -47,6 +47,19 @@ Programa do escritório para atualizar débitos judiciais e extrajudiciais, com 
    - **PDF:** o resumo vem primeiro, com o valor final em destaque. Depois, os critérios (índice, taxa e período de cada um). Por último, a memória de cálculo parcela por parcela.
    - **Excel:** uma única aba, na mesma ordem (resumo, critérios, memória), com fórmulas. Uma folha oculta guarda os dados para retomar o cálculo.
 
+## Prestação de contas ao cliente
+
+O botão "Prestação de Contas" abre uma segunda aba, ligada ao mesmo cálculo. O que muda no cálculo muda nela.
+
+1. **Composição do débito:** vem pronta. A indenização soma a multa do art. 523; os honorários sucumbenciais somam as duas fases.
+2. **Honorários contratuais:** se existem, o percentual, se incidem sobre a multa do art. 523 e, com mais de uma modalidade de indenização, o percentual de cada uma. As modalidades saem da coluna "Referência" ("Mensalidade 01/2024" e "Mensalidade 02/2024" são a mesma).
+3. **Valor levantado:** o que entrou na conta, a data e, se quiser, o valor do alvará.
+4. **Proporção e distribuição:** indenização líquida do cliente, custas e honorários (contratuais e sucumbenciais também separados).
+5. **Validação:** o relatório só é liberado depois de marcar "Conferi os cálculos e valido a divisão acima". Qualquer mudança posterior desfaz a validação.
+6. **Arquivos:** "Gerar Prestação de Contas" (PDF), "Em Word, para editar" e "Planilha (Excel)", com o cálculo e uma segunda folha com a divisão em fórmulas.
+
+**O demonstrativo não leva os honorários contratuais.** Os dados desta aba ficam só na planilha da prestação de contas, que é também o arquivo para retomá-la. Não a junte aos autos.
+
 ## Retomar um cálculo
 
 Use "Abrir cálculo (Excel ou PDF)".
@@ -70,6 +83,9 @@ Use "Abrir cálculo (Excel ou PDF)".
 | Honorários sobre o valor da causa | 1) valor da causa corrigido pelo índice, sem juros, do ajuizamento até a decisão; 2) percentual sobre essa base; 3) honorários corrigidos da decisão até o vencimento; 4) do vencimento até a data final, critérios dos débitos (índice; com Selic, Selic a partir do marco), com juros de mora desde o trânsito em julgado. A Selic nunca começa antes do trânsito. No modo Selic, o índice é o escolhido no bloco dos honorários |
 | Art. 523 | 10% de multa e 10% de honorários sobre débitos + custas + honorários de sucumbência |
 | Créditos | atualizados até a data final e abatidos depois do art. 523 |
+| Prestação de contas: proporção | cada parcela ÷ débito total (antes do abatimento de créditos), sem arredondar |
+| Prestação de contas: honorários contratuais | percentual × indenização e, se o contrato previr, × multa do art. 523 (com percentuais diferentes, a multa é repartida entre as modalidades na proporção do valor de cada uma). Nunca sobre as custas |
+| Prestação de contas: centavos | indenização líquida e custas são arredondadas; os honorários são o restante, para a soma fechar com o valor levantado. Dentro dos honorários, o ajuste fica nos contratuais |
 
 ## Base de índices
 
@@ -98,6 +114,7 @@ A conferência da metodologia com o Banco Central está em `METODOLOGIA.md`.
 | `motor.js` | regras de cálculo |
 | `relatorios.js` | PDF, Excel, abertura de cálculo salvo (Excel ou PDF), leitura de demonstrativo (local e com o Claude), busca no BCB |
 | `app.js` | ligação da tela com o motor, edição em bloco |
+| `prestacao.js` | prestação de contas: divisão do valor levantado, relatório (PDF e Word) e folha da planilha |
 | `ajuda.js` | textos de ajuda (ícone ⓘ) de cada item e subitem |
 | `indices.js` | base de índices (gerada pelo script) |
 | `atualizar-indices.ps1` | atualiza a base |

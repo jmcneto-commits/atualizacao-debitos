@@ -123,6 +123,17 @@ th .ajuda{width:15px;height:15px;font-size:10px}
 th.sel,td.sel{width:30px;text-align:center}
 tbody tr.marcada td{background:var(--marcada) !important}
 .opcoes label.indisp{color:var(--muted);cursor:not-allowed}
+/* abas do programa */
+.abas-prog{max-width:1400px;margin:0 auto;padding:12px 16px 0;display:flex;gap:4px;border-bottom:1px solid var(--border-2)}
+.abas-prog button{border:1px solid var(--border-2);border-bottom:none;background:var(--surface-2);color:var(--text-2);border-radius:9px 9px 0 0;padding:8px 16px;cursor:pointer;margin-bottom:-1px}
+.abas-prog button.on{background:var(--surface);color:var(--brand);font-weight:600;box-shadow:inset 0 3px 0 var(--ouro)}
+.t-prest td,.t-prest th{white-space:normal}
+.t-prest td.n,.t-prest th.n{white-space:nowrap}
+.t-prest tr.tot td{font-weight:700;background:var(--brand-bg) !important}
+.t-prest tr.det td{font-size:12.5px;color:var(--text-2)}
+.t-prest tr.det td:first-child{padding-left:24px}
+.valida{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--ouro);background:var(--ouro-bg);border-radius:8px;padding:9px 10px;font-size:13px;cursor:pointer}
+.valida input{margin-top:3px}
 @media (max-width:640px){.topo-in{padding:8px 16px} main{padding:12px 16px} .corpo{padding:12px}}
 </style>
 </head>
@@ -132,13 +143,19 @@ tbody tr.marcada td{background:var(--marcada) !important}
     <div class="marca"><img id="logoTopo" alt="ILM Advogados" hidden><div class="tit"><b>Atualização de Débitos</b><span><span id="baseInfo">base de índices</span></span></div></div>
     <button class="btn" id="btNovo" title="Começar um cálculo em branco">Novo cálculo</button>
     <button class="btn" id="btAbrir" title="Retomar um cálculo salvo em Excel ou PDF (deste programa ou da planilha-modelo)">Abrir cálculo (Excel ou PDF)</button>
+    <button class="btn" id="btPrestTopo" title="Dividir o valor levantado entre cliente e escritório e gerar o relatório ao cliente">Prestação de Contas</button>
     <button class="btn" id="btIndices">Base de índices</button>
     <a class="btn" href="guia.html" target="_blank" rel="noopener" style="text-decoration:none">Como usar</a>
     <input type="file" id="fArquivoAbrir" accept=".xlsx,.pdf,application/pdf" class="sr">
   </div>
 </header>
 
-<main>
+<nav class="abas-prog" id="abasProg" role="tablist" hidden>
+  <button role="tab" id="abaCalc">Atualização do débito</button>
+  <button role="tab" id="abaPrest">Prestação de contas</button>
+</nav>
+
+<main id="telaCalc">
 <div>
   <!-- 1. Dados -->
   <section class="card">
@@ -363,6 +380,96 @@ tbody tr.marcada td{background:var(--marcada) !important}
 </aside>
 </main>
 
+<!-- Prestação de contas: segunda aba, ligada ao mesmo cálculo -->
+<main id="telaPrest" hidden>
+<div>
+  <div id="pVinculo" class="nota" style="margin:0 0 12px"></div>
+  <section class="card">
+    <h2 data-ajuda="p.sec1"><span class="num">1</span>Composição do débito</h2>
+    <div class="corpo" id="pComposicao"></div>
+  </section>
+
+  <section class="card">
+    <h2 data-ajuda="p.sec2"><span class="num">2</span>Honorários contratuais</h2>
+    <div class="corpo">
+      <div class="grade">
+        <div class="campo"><span class="rot" data-ajuda="p.contratuais">Existem honorários contratuais?</span>
+          <div class="opcoes grupo" data-grupo="prestacao.contratuais" style="margin-top:6px">
+            <label><input type="radio" name="pContr" data-k="prestacao.contratuais" value="true"> Sim</label>
+            <label><input type="radio" name="pContr" data-k="prestacao.contratuais" value="false"> Não, só sucumbenciais</label>
+          </div>
+        </div>
+        <div class="campo" id="pBoxMesmo" hidden><span class="rot" data-ajuda="p.mesmoPerc">O percentual é o mesmo para todas as modalidades?</span>
+          <div class="opcoes grupo" data-grupo="prestacao.mesmoPerc" style="margin-top:6px">
+            <label><input type="radio" name="pMesmo" data-k="prestacao.mesmoPerc" value="true"> Sim</label>
+            <label><input type="radio" name="pMesmo" data-k="prestacao.mesmoPerc" value="false"> Não</label>
+          </div>
+        </div>
+        <label class="campo" id="pBoxPerc" data-ajuda="p.perc" hidden>Percentual contratado (%)<input type="text" inputmode="decimal" data-k="prestacao.perc" data-tipo="num" placeholder="Ex.: 25"></label>
+        <div class="campo" id="pBoxMulta" hidden><span class="rot" data-ajuda="p.sobreMulta">Incidem também sobre a multa do art. 523?</span>
+          <div class="opcoes grupo" data-grupo="prestacao.sobreMulta" style="margin-top:6px">
+            <label><input type="radio" name="pMulta" data-k="prestacao.sobreMulta" value="true"> Sim</label>
+            <label><input type="radio" name="pMulta" data-k="prestacao.sobreMulta" value="false"> Não</label>
+          </div>
+        </div>
+      </div>
+      <div id="pModalidades" style="margin-top:12px" hidden></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 data-ajuda="p.sec3"><span class="num">3</span>Valor levantado</h2>
+    <div class="corpo">
+      <div class="grade">
+        <label class="campo" data-ajuda="p.levantado">Valor efetivamente levantado<input type="text" inputmode="decimal" data-k="prestacao.levantado" data-tipo="moeda" placeholder="0,00"></label>
+        <label class="campo" data-ajuda="p.dataCredito">Data em que entrou na conta<input type="date" data-k="prestacao.dataCredito"></label>
+        <label class="campo" data-ajuda="p.alvara">Valor do alvará (opcional)<input type="text" inputmode="decimal" data-k="prestacao.alvara" data-tipo="moeda" placeholder="0,00"></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 data-ajuda="p.sec4"><span class="num">4</span>Proporção e distribuição</h2>
+    <div class="corpo" id="pDistribuicao"></div>
+  </section>
+
+  <section class="card">
+    <h2 data-ajuda="p.sec5"><span class="num">5</span>Dados do relatório</h2>
+    <div class="corpo">
+      <div class="grade">
+        <div class="campo"><span class="rot" data-ajuda="p.tratamento">O cliente é</span>
+          <div class="opcoes grupo" data-grupo="prestacao.tratamento" style="margin-top:6px">
+            <label><input type="radio" name="pTrat" data-k="prestacao.tratamento" value="empresa"> empresa</label>
+            <label><input type="radio" name="pTrat" data-k="prestacao.tratamento" value="pessoa"> pessoa física</label>
+          </div>
+        </div>
+        <label class="campo" data-ajuda="p.conta">Conta em que o valor entrou<input type="text" data-k="prestacao.conta"></label>
+        <label class="campo" data-ajuda="p.banco">Banco do extrato (opcional)<input type="text" data-k="prestacao.banco" placeholder="Ex.: Bradesco"></label>
+      </div>
+      <div class="grade" style="margin-top:12px">
+        <label class="campo">Cidade<input type="text" data-k="prestacao.cidade"></label>
+        <label class="campo">Data do relatório<input type="date" data-k="prestacao.dataRelatorio"></label>
+        <label class="campo">Quem assina<input type="text" data-k="prestacao.assina"></label>
+        <label class="campo">OAB<input type="text" data-k="prestacao.oab"></label>
+      </div>
+      <div class="campo" style="margin-top:12px"><span class="rot" data-ajuda="p.anexos">Acompanham a prestação de contas</span>
+        <div class="opcoes" style="margin-top:6px">
+          <label><input type="checkbox" data-k="prestacao.anexoAlvara"> alvará</label>
+          <label><input type="checkbox" data-k="prestacao.anexoExtrato"> extrato bancário</label>
+          <label><input type="checkbox" data-k="prestacao.anexoPlanilha"> planilha</label>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<aside>
+  <section class="card painel">
+    <h2 data-ajuda="p.painel">Conferência</h2>
+    <div class="corpo" id="pPainel"></div>
+  </section>
+</aside>
+</main>
+
 <!-- Confirmação da data -->
 <dialog id="dlgData" class="peq">
   <div class="dh"><h3>Data final da atualização</h3></div>
@@ -457,6 +564,7 @@ tbody tr.marcada td{background:var(--marcada) !important}
 <script src="indices.js"></script>
 <script src="motor.js"></script>
 <script src="relatorios.js"></script>
+<script src="prestacao.js"></script>
 <script src="ajuda.js"></script>
 <script src="app.js"></script>
 </body>

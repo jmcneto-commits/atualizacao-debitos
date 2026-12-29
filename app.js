@@ -58,6 +58,7 @@
       else if (s[k] !== undefined) n[k] = s[k];
     }
     n.honorarios.causa = { ...Motor.novoEstado().honorarios.causa, ...((s.honorarios && s.honorarios.causa) || {}) };
+    n.prestacao.percs = { ...(n.prestacao.percs || {}) };
     n.versao = 3;
     if (v1) {
       n.modo = 'correcao';
@@ -122,6 +123,23 @@
     'honorarios.causa.vencimento': () => honCausa() && (vazio(st.honorarios.causa.vencimento) || st.honorarios.causa.vencimento < st.honorarios.causa.decisao),
     'honorarios.causa.transito': () => honCausa() && vazio(st.honorarios.causa.transito),
   };
+  // Prestação de contas (só valem nesta aba; não impedem o demonstrativo)
+  Object.assign(REGRAS, {
+    'prestacao.contratuais': () => st.prestacao.contratuais === null,
+    'prestacao.mesmoPerc': () => st.prestacao.contratuais === true && modsPrest().length > 1 && st.prestacao.mesmoPerc === null,
+    'prestacao.perc': () => st.prestacao.contratuais === true && !percPorModalidade() && !(st.prestacao.perc > 0 && st.prestacao.perc <= 100),
+    'prestacao.sobreMulta': () => st.prestacao.contratuais === true && st.art523.multa && st.prestacao.sobreMulta === null,
+    'prestacao.levantado': () => !(st.prestacao.levantado > 0),
+    'prestacao.dataCredito': () => vazio(st.prestacao.dataCredito),
+    'prestacao.tratamento': () => !st.prestacao.tratamento,
+    'prestacao.conta': () => vazio(st.prestacao.conta),
+    'prestacao.cidade': () => vazio(st.prestacao.cidade),
+    'prestacao.dataRelatorio': () => vazio(st.prestacao.dataRelatorio),
+    'prestacao.assina': () => vazio(st.prestacao.assina),
+  });
+  let ultimo = null; // último resultado do motor, usado pela aba de prestação de contas
+  const modsPrest = () => (ultimo ? Prestacao.modalidades(ultimo) : []);
+  const percPorModalidade = () => st.prestacao.mesmoPerc === false && modsPrest().length > 1;
   const honCausa = () => st.honorarios.ativo && st.honorarios.base === 'causa';
   const custasIndiceVisivel = () => st.modo === 'selic' && st.selic.custas === 'indice';
   const honIndiceVisivel = () => st.modo === 'selic' && honCausa();
@@ -477,7 +495,102 @@
   // ---------- cálculo e resultado ----------
   let tCalc = null;
   function recalcular() { salvar(); marcarObrigatorios(); clearTimeout(tCalc); tCalc = setTimeout(calcularAgora, 120); }
-  function calcularAgora() { const r = Motor.calcular(st, base); renderPainel(r); renderMemoria(r); }
+  function calcularAgora() { const r = Motor.calcular(st, base); ultimo = r; renderPainel(r); renderMemoria(r); renderPrest(); }
+
+  // ---------- prestação de contas (segunda aba, sobre o mesmo cálculo) ----------
+  const naPrest = () => !$('#telaPrest').hidden;
+  function irPara(aba) {
+    const p = aba === 'prest';
+    if (p) {
+      if (!st.prestacao.tratamento) st.prestacao.tratamento = Prestacao.sugerirTratamento(st);
+      if (!st.prestacao.validado) st.prestacao.dataRelatorio = hojeISO();
+      preencherForm(); salvar();
+    }
+    $('#abasProg').hidden = false;
+    $('#telaCalc').hidden = p; $('#telaPrest').hidden = !p;
+    $('#abaCalc').classList.toggle('on', !p); $('#abaPrest').classList.toggle('on', p);
+    $('#abaCalc').setAttribute('aria-selected', !p); $('#abaPrest').setAttribute('aria-selected', p);
+    window.scrollTo(0, 0);
+    calcularAgora();
+  }
+  function renderPrest() {
+    if (!naPrest() || !ultimo) return;
+    const r = ultimo, c = Prestacao.calcular(st, r), p = st.prestacao, d = c.deb, { pct, reais } = Prestacao.util;
+    const D = Prestacao.descricoes(st, c), R = (x) => fmtBRL(reais(x)), pr = (v) => (d.total > 0 ? pct(Math.round(v / d.total * 1e6)) : '');
+    $('#pVinculo').innerHTML = `Ligada ao cálculo <b>${esc(st.processo.numero || '(sem número)')}</b>: ${esc(st.processo.autor || '(autor)')} × ${esc(st.processo.reu || '(réu)')}${st.processo.dataFinal ? `, ${st.processo.tipoData === 'pagamento' ? 'na data do pagamento' : 'atualizado até'} ${fmtData(st.processo.dataFinal)}` : ''}. O que mudar lá muda aqui.`;
+    // 1. composição, já agrupada
+    const L = (rot, v, cls = '') => `<tr class="${cls}"><td>${esc(rot)}</td><td class="n">${fmtBRL(v)}</td><td class="n">${pr(v)}</td></tr>`;
+    let h = '<div class="tabela-wrap"><table class="t-prest"><thead><tr><th>Rubrica</th><th class="n">Valor</th><th class="n">Proporção do débito</th></tr></thead><tbody>';
+    h += L('Indenização', c.baseInd, 'sub') + L('Indenização atualizada', d.indenizacao, 'det') + (d.multa523 > 0 ? L('Multa do art. 523 do CPC', d.multa523, 'det') : '');
+    h += L('Retorno de custas', d.custas, 'sub');
+    h += L('Honorários sucumbenciais', d.honConhecimento + d.honCumprimento, 'sub') + L('Fase de conhecimento', d.honConhecimento, 'det') + L('Fase de cumprimento de sentença (art. 523)', d.honCumprimento, 'det');
+    h += L('Total do débito', d.total, 'tot') + '</tbody></table></div>';
+    $('#pComposicao').innerHTML = h;
+    // 2. perguntas conforme o caso
+    const com = p.contratuais === true, varias = c.mods.length > 1;
+    $('#pBoxMesmo').hidden = !(com && varias); $('#pBoxPerc').hidden = !com || c.porModalidade; $('#pBoxMulta').hidden = !(com && d.multa523 > 0);
+    const box = $('#pModalidades'); box.hidden = !(com && varias);
+    const chave = JSON.stringify([c.mods.map((m) => [m.chave, m.nome]), c.porModalidade]);
+    if (box.dataset.chave !== chave) { // só remonta quando muda a lista: não atrapalha quem está digitando
+      box.dataset.chave = chave;
+      box.innerHTML = `<div class="tabela-wrap"><table class="t-prest"><thead><tr><th>Modalidade de indenização</th><th class="n">Valor atualizado</th><th class="n" style="width:150px">Percentual (%)</th><th class="n">Honorários contratuais</th></tr></thead><tbody>${c.mods.map((m) => `<tr data-mod="${esc(m.chave)}"><td>${esc(m.nome)}</td><td class="n" data-v></td><td class="n">${c.porModalidade ? `<input type="text" inputmode="decimal" data-perc style="text-align:right">` : '<span data-p></span>'}</td><td class="n" data-h></td></tr>`).join('')}</tbody></table></div><p class="nota">As modalidades vêm da coluna “Referência” dos débitos. Parcelas da mesma natureza (Mensalidade 01/2024, 02/2024…) contam como uma só.</p>`;
+    }
+    c.mods.forEach((m) => {
+      const tr = $$('tr[data-mod]', box).find((x) => x.dataset.mod === m.chave); if (!tr) return;
+      $('[data-v]', tr).textContent = fmtBRL(m.valor); $('[data-h]', tr).textContent = fmtBRL(m.contratuais);
+      const i = $('[data-perc]', tr);
+      if (i) { if (document.activeElement !== i) i.value = m.perc === null || m.perc === undefined ? '' : fmtNum(m.perc); i.classList.toggle('falta', !(m.perc >= 0 && m.perc <= 100 && m.perc !== null)); }
+      else $('[data-p]', tr).textContent = m.perc ? `${fmtNum(m.perc)}%` : '';
+    });
+    // 4. proporção e distribuição
+    const temL = c.levantadoC > 0;
+    const T = (rot, como, k, cls = '') => `<tr class="${cls}"><td>${esc(rot)}</td><td>${esc(como)}</td><td class="n">${R(c.debC[k])}</td><td class="n">${k === 'total' ? '100%' : pct(c.perc[k])}</td><td class="n">${temL ? R(c.rec[k]) : ''}</td></tr>`;
+    if (!(d.total > 0) || p.contratuais === null) h = `<div class="vazio">${d.total > 0 ? 'Responda se existem honorários contratuais para ver a divisão.' : 'A divisão aparece quando o cálculo do débito tiver valores.'}</div>`;
+    else {
+      h = '<div class="tabela-wrap"><table class="t-prest"><thead><tr><th>Destinação</th><th>Como é calculada</th><th class="n">Parcela no débito</th><th class="n">Proporção</th><th class="n">Do valor levantado</th></tr></thead><tbody>';
+      h += T('Indenização líquida do cliente', D.cliente[1], 'cliente') + T('Retorno de custas processuais', D.custas[1], 'custas') + T('Honorários advocatícios', D.honorarios[1], 'honorarios');
+      h += T('Honorários contratuais', '', 'contratuais', 'det') + T('Honorários sucumbenciais', '', 'sucumbenciais', 'det') + T('Total', '', 'total', 'tot') + '</tbody></table></div>';
+      const aj = c.rec.ajuste;
+      h += `<p class="nota">Os coeficientes não são arredondados; só o resultado em reais vai para centavos.${temL ? (aj ? ` Ajuste de ${R(Math.abs(aj))} ${c.bruto.honorarios > 0 ? 'nos honorários' : 'na indenização'} para a soma fechar em ${R(c.levantadoC)}.` : ` A soma fecha em ${R(c.levantadoC)} sem nenhum ajuste.`) : ''}</p>`;
+    }
+    $('#pDistribuicao').innerHTML = h;
+    // conferência
+    const kpi = (rot, v, cls = '') => `<div class="kpi ${cls}"><span>${rot}</span><b>${R(v)}</b></div>`;
+    h = kpi('Valor levantado', c.levantadoC) + kpi('Indenização do cliente', c.rec.cliente) + kpi('Custas', c.rec.custas) + kpi('Honorários contratuais', c.rec.contratuais) + kpi('Honorários sucumbenciais', c.rec.sucumbenciais) + kpi('Fica no escritório', c.rec.honorarios) + kpi('A repassar ao cliente', c.repasseC, 'saldo');
+    if (p.contratuais === null || !temL) h = '<div class="nota" style="margin:0">Responda às perguntas e informe o valor levantado para ver a divisão.</div>';
+    c.avisos.forEach((x) => { h += `<div class="pend"><b>Atenção:</b> ${esc(x)}</div>`; });
+    if (c.pendencias.length) h += `<div class="pend"><b>Falta:</b><ul>${c.pendencias.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    const mudou = c.pronto && p.validado && !c.validado;
+    if (mudou) h += '<div class="pend"><b>Validação desfeita:</b> algum dado mudou depois da conferência. Confira de novo.</div>';
+    h += `<label class="valida"><input type="checkbox" id="pValida" ${c.validado ? 'checked' : ''} ${c.pronto ? '' : 'disabled'}><span>Conferi os cálculos e valido a divisão acima.</span></label>`;
+    const off = c.validado ? '' : 'disabled title="Confira e valide os cálculos primeiro"';
+    h += `<button class="btn pri" id="pGerar" ${off}>Gerar Prestação de Contas</button>`;
+    h += `<div class="linha"><button class="btn min" id="pWord" ${off}>Em Word, para editar</button><button class="btn min" id="pExcel" ${off}>Planilha (Excel)</button></div>`;
+    h += '<div class="nota" style="margin:0">Para retomar esta prestação de contas depois, guarde a planilha gerada aqui. O demonstrativo da outra aba não leva os honorários contratuais.</div>';
+    const foco = document.activeElement && document.activeElement.id;
+    $('#pPainel').innerHTML = h;
+    if (foco === 'pValida') $('#pValida').focus();
+    $('#pValida').addEventListener('change', (e) => { st.prestacao.validado = e.target.checked ? c.assinatura : ''; salvar(); renderPrest(); });
+    $('#pGerar').addEventListener('click', () => exportarPrest('pdf'));
+    $('#pWord').addEventListener('click', () => exportarPrest('word'));
+    $('#pExcel').addEventListener('click', () => exportarPrest('excel'));
+    marcarObrigatorios();
+  }
+  async function exportarPrest(tipo) {
+    const r = Motor.calcular(st, base), c = Prestacao.calcular(st, r);
+    if (!c.validado) { toast('Confira e valide os cálculos antes de gerar.'); renderPrest(); return; }
+    try {
+      toast({ pdf: 'Gerando a prestação de contas…', word: 'Gerando o Word…', excel: 'Gerando a planilha…' }[tipo], 4000);
+      if (tipo === 'pdf') await Prestacao.gerarPdf(st, r, c); else if (tipo === 'word') await Prestacao.gerarWord(st, r, c); else await Relatorios.gerarExcel(st, r, base, c);
+      toast('Arquivo gerado. Confira a pasta de downloads.');
+    } catch (e) { console.error(e); toast('Falha ao gerar: ' + e.message, 6000); }
+  }
+  function ligarPrest() {
+    $('#btPrestTopo').addEventListener('click', () => irPara('prest'));
+    $('#abaPrest').addEventListener('click', () => irPara('prest'));
+    $('#abaCalc').addEventListener('click', () => irPara('calc'));
+    $('#pModalidades').addEventListener('input', (e) => { const tr = e.target.closest('tr[data-mod]'); if (!tr) return; st.prestacao.percs[tr.dataset.mod] = parseNum(e.target.value); recalcular(); });
+  }
   function renderPainel(r) {
     const t = r.totais, p = $('#painel');
     const kpi = (rot, v, cls = '') => `<div class="kpi ${cls}"><span>${rot}</span><b>${fmtBRL(v)}</b></div>`;
@@ -500,10 +613,12 @@
     if (r.selicIncompleta) h += `<div class="pend"><b>Atenção:</b> a Selic publicada vai até ${fmtData(base.selic.ultimo)}. Dias úteis depois disso e antes da data final ficaram sem taxa. Use “Base de índices” para buscar os dias novos.</div>`;
     if (r.pronto) h += '<div class="okbox">Cálculo completo. Pode gerar o relatório.</div>';
     h += `<div class="linha"><button class="btn pri" id="btPdf" ${r.pronto ? '' : 'disabled'}>Gerar PDF</button><button class="btn pri" id="btXlsx" ${r.pronto ? '' : 'disabled'}>Gerar Excel</button></div>`;
+    h += `<button class="btn" id="btPrest" ${r.pronto ? '' : 'disabled title="Conclua o cálculo primeiro"'}>Prestação de Contas</button>`;
     p.innerHTML = h;
     $('#btUsarUltima')?.addEventListener('click', () => { st.correcao.fim = 'competencia'; st.correcao.compFim = r.erroIndice.ultima; if (st.selic.ativo) toast('Com a Selic ligada o índice para em ago/2024; confira a data.'); preencherForm(); recalcular(); });
     $('#btPdf').addEventListener('click', () => exportar('pdf'));
     $('#btXlsx').addEventListener('click', () => exportar('excel'));
+    $('#btPrest').addEventListener('click', () => irPara('prest'));
   }
   function renderMemoria(r) {
     const el = $('#memoria');
@@ -623,7 +738,7 @@
     $('#btAddCred').addEventListener('click', () => { st.creditos.push({ id: novoId('c'), descricao: '', valor: 0, data: '', criterio: 'debitos', juros: { ativo: false, taxa: 1, inicio: '', confirmado: false } }); renderCreditos(); recalcular(); $(`#tCred tr[data-i="${st.creditos.length - 1}"] input[data-f="descricao"]`)?.focus(); });
     $('#btNovo').addEventListener('click', () => {
       if ((st.debitos.length || st.processo.autor) && !confirm('Começar um cálculo novo? O cálculo atual sai da tela (salve antes em Excel se for precisar).')) return;
-      st = Motor.novoEstado(); preencherForm(); renderDebitos(); renderCreditos(); recalcular();
+      st = Motor.novoEstado(); if (naPrest()) irPara('calc'); preencherForm(); renderDebitos(); renderCreditos(); recalcular();
     });
   }
   function listaParcelas(ini, fim) {
@@ -763,7 +878,7 @@
   montarBase();
   montarSelects();
   st = carregarRascunho();
-  ligarForm(); ligarDebitos(); ligarCreditos(); ligarDialogos(); ligarEspelhos();
+  ligarForm(); ligarDebitos(); ligarCreditos(); ligarDialogos(); ligarEspelhos(); ligarPrest();
   preencherForm(); renderDebitos(); renderCreditos(); calcularAgora();
   window.__app = { get st() { return st; }, set st(v) { st = normalizar(v); preencherForm(); renderDebitos(); renderCreditos(); calcularAgora(); }, get base() { return base; }, calcular: () => Motor.calcular(st, base) };
 })();
